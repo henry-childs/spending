@@ -76,6 +76,7 @@
   .mt.now .dots .on { fill: var(--bg); }
   .mt.now .dots .off { fill: rgba(128,128,128,.4); }
   .mt:disabled { opacity: .35; cursor: default; }
+  .mt.fut { opacity: .6; }
 
   .datarow { margin-top: 12px; }
   .ghost { border: 1px solid var(--line); border-radius: 12px; min-height: 46px; font-size: 12px; font-weight: 600;
@@ -522,17 +523,18 @@ function render() {
 
   // Days left + mini calendar (elapsed days lit, today red)
   const dim = new Date(y, mo, 0).getDate(), isCur = view === cur, today = new Date().getDate();
-  const daysLeft = isCur ? dim - today + 1 : 0;
+  const isFut = view > cur;
+  const daysLeft = isCur ? dim - today + 1 : isFut ? dim : 0;
   $('daysv').textContent = String(daysLeft);
   let cal = '';
   // Status colour: green while there's budget left, red at/over zero (or no budget yet).
   const ok = left != null && left > 0;
   $('hero').classList.toggle('ok', ok);
-  for (let d = 1; d <= dim; d++) cal += !isCur || d < today ? '#' : d === today ? (ok ? 'g' : 'r') : '.';
+  for (let d = 1; d <= dim; d++) cal += isFut ? '.' : !isCur || d < today ? '#' : d === today ? (ok ? 'g' : 'r') : '.';
   $('cal').innerHTML = dots(cal.match(/.{1,7}/g).map(r => r.padEnd(7, ' ')));
 
   const pv = $('perdayv');
-  if (isCur && left != null) {
+  if ((isCur || isFut) && left != null) {
     pv.textContent = money(Math.max(0, Math.floor(left / daysLeft)));
     pv.className = 'val' + (left < 0 ? ' red' : '');
   } else { pv.textContent = '—'; pv.className = 'val'; }
@@ -583,7 +585,9 @@ function renderPlan() {
   $('expList').replaceChildren(...p.expenses.map(it => planRow(it, 'expenses')));
   $('plannote').textContent = view === thisMonth()
     ? 'Carries over to every new month. Available = income − fixed expenses, and becomes your budget. Tap an amount to change it. To set money aside, add a "Savings" expense.'
-    : `Changes here only affect ${monthLabel(view)}.`;
+    : view > thisMonth()
+      ? `Changes here only affect ${monthLabel(view)}. Once you change it, that month keeps its own plan and stops picking up edits to the recurring plan.`
+      : `Changes here only affect ${monthLabel(view)}.`;
 }
 function planRow(it, kind) {
   const li = document.createElement('li');
@@ -636,7 +640,8 @@ $('hero').onclick = () => { if (budgetFor(view) == null) openPlan(); };
 let pickYear = +thisMonth().slice(0, 4);
 const shortMoney = c => (c < 0 ? '−' : '') + CURRENCY + Math.round(Math.abs(c) / 100).toLocaleString('en-US');
 function pickerYears() {
-  const ys = new Set([+thisMonth().slice(0, 4), pickYear]);
+  const y0 = +thisMonth().slice(0, 4);
+  const ys = new Set([y0, y0 + 1, pickYear]);
   db.entries.forEach(e => ys.add(+e.date.slice(0, 4)));
   Object.keys(db.plans).forEach(m => ys.add(+m.slice(0, 4)));
   return [...ys].sort((a, b) => a - b);
@@ -654,13 +659,12 @@ function renderPicker() {
     const items = db.entries.filter(e => e.date.startsWith(m));
     const spent = items.reduce((s, e) => s + e.cost, 0);
     const future = m > cur && !items.length;
-    const budget = future ? null : budgetFor(m);
+    const budget = budgetFor(m);
     const over = budget != null && spent > budget;
     const N = 8;
     const lit = budget == null ? 0 : over ? N : Math.round(Math.min(1, budget > 0 ? spent / budget : 0) * N);
     const b = document.createElement('button');
-    b.className = 'mt' + (m === cur ? ' now' : '') + (m === view ? ' sel' : '');
-    b.disabled = future;
+    b.className = 'mt' + (m === cur ? ' now' : '') + (m === view ? ' sel' : '') + (future ? ' fut' : '');
     const n = document.createElement('div'); n.className = 'mn'; n.textContent = name;
     const s = document.createElement('div'); s.className = 'ms';
     s.textContent = future ? '·' : items.length ? shortMoney(spent) : '—';
