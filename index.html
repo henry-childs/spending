@@ -323,11 +323,14 @@ const ICONS = {
   bolt:   ['.....##..','....##...','...##....','..######.','.....##..','....##...','...##....','..##.....','.#.......'],
   cloud:  ['...###...','.##...##.','#.......#','#.......#','.###.###.','....#....','..#.#.#..','...###...','....#....'],
   ticket: ['.........','#########','#####.###','#########','.####.##.','#########','#####.###','#########','.........'],
+  // A brimming glass; the spill is red.
+  overflow:['...rrr...','.rrrrrrr.','r.#####.r','r.#####.r','..#####.r','r.#####..','..#####..','..#####..','..#####..'],
   income: ['....#....','...###...','..#.#.#..','.#..#..#.','....#....','....#....','....#....','....#....','.........'],
   blank:  Array(9).fill('.........'),
 };
 // First match wins, so more specific rules come first.
 const RULES = [
+  ['overflow', /overflow|overspen|over ?budget|carr(y|ied)[- ]?over|roll(ed)?[- ]?over/],
   ['bolt',    /electric|power bill|utilit|internet|wi-?fi|spectrum|comcast|xfinity|verizon|at&t|t-mobile|phone bill|water bill|gas bill/],
   ['coffee',  /coffee|latte|espresso|caf[eé]|starbucks|dunkin|\btea\b|boba/],
   ['drinks',  /beer|\bbars?\b|wine|drinks?\b|cocktail|liquor|\bpub\b|brewery/],
