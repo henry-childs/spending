@@ -750,7 +750,15 @@ document.addEventListener('visibilitychange', () => {
 
 render();
 boot();
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+if ('serviceWorker' in navigator) {
+  // When an update takes over, reload once so it shows on this launch,
+  // unless an entry is half typed.
+  const hadController = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (hadController && !$('type').value && !$('cost').value) location.reload();
+  });
+  navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' });
+}
 </script>
 </body>
 </html>
